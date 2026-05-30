@@ -1,0 +1,70 @@
+You are modifying the MindWeaver project at C:\Users\86138\.openclaw\workspace\mindweaver.
+
+The project is a Qt6 C++ AI-driven diagramming tool. Currently it uses QPainter to render diagrams manually. We need to replace the rendering pipeline with PlantUML.
+
+## What to implement:
+
+### 1. New file: src/renderer/PlantUMLRenderer.h
+### 2. New file: src/renderer/PlantUMLRenderer.cpp
+
+PlantUMLRenderer class:
+- Uses QProcess to call the embedded JRE + plantuml.jar
+- JRE path: `<app_dir>/resources/jre/bin/java.exe` (or `java` without .exe on other platforms)
+- JAR path: `<app_dir>/resources/plantuml.jar`
+- Main method: `void renderToImage(const QString& plantumlText, std::function<void(QImage)> callback)`
+  - Writes plantuml text to a temp file
+  - Runs: `java -jar plantuml.jar -tpng -charset UTF-8 tempfile.puml`
+  - On completion, loads the PNG into QImage and calls callback
+  - If JRE not found or rendering fails, emit error signal
+- Signal: `void renderingFailed(const QString& error)`
+- The class should detect the app directory using QCoreApplication::applicationDirPath()
+- Add a method `bool isAvailable()` that checks if java executable exists
+- Add a static method `QString findJavaPath()` that returns the embedded JRE path
+
+### 3. Modify src/ai/PromptBuilder.cpp
+Change ALL prompts to instruct the AI to output PlantUML syntax instead of the current JSON format.
+For example:
+- For sequence diagrams: `@startuml ... @enduml` with PlantUML sequence syntax
+- For class diagrams: `@startuml ... @enduml` with PlantUML class syntax
+- For flowcharts: `@startuml ... @enduml` with PlantUML activity syntax
+- The response should still be wrapped so we can extract the PlantUML text
+
+### 4. Modify src/ai/ResponseParser.cpp
+Change parsing to:
+- Extract PlantUML text (between @startuml and @enduml) from AI response
+- Store the PlantUML text in a new field
+- Keep the diagram type detection logic
+
+### 5. Modify src/app/CanvasWidget.h and CanvasWidget.cpp
+Add PlantUML display mode:
+- When PlantUML text is available, render it as an image using PlantUMLRenderer
+- Display the rendered PNG scaled to fit the canvas
+- Show a QLabel or QGraphicsPixmapItem with the rendered image
+- Keep the old QGraphicsScene as fallback
+- Add a method `setPlantUMLText(const QString& text)` that triggers rendering
+- Add a method `setPlantUMLImage(const QImage& image)` to display the result
+- Show "Rendering..." text while waiting for PlantUML output
+- Show error message if rendering fails
+
+### 6. Modify src/ai/ResponseParser.h
+Add field: `QString plantumlText` to the parsed result structure
+
+### 7. Modify src/app/MainWindow.cpp
+In `onAICompleted`: 
+- Extract PlantUML text from ResponseParser
+- Pass it to current canvas via `setPlantUMLText()`
+
+### 8. Modify src/model/DiagramModel.h
+Add field: `QString plantumlSource` to store the PlantUML text for the diagram
+
+### 9. Update CMakeLists.txt
+Add the new PlantUMLRenderer.cpp/h files
+
+## Important:
+- The app runs from the build/ directory during development, so use `QCoreApplication::applicationDirPath()` + `/../resources/` for dev mode, and just `/resources/` for installed mode
+- Use Qt's QProcess with signals for async rendering (don't block UI)
+- Keep all existing code working as fallback
+- Use UTF-8 encoding for PlantUML temp files
+- PlantUML output filename matches input: test.puml -> test.png
+
+Read all existing source files first before making changes.

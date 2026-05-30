@@ -1,0 +1,63 @@
+# Build
+build/
+release/
+
+# IDE
+.vscode/
+.idea/
+*.user
+*.pro.user
+
+# Compiled
+*.obj
+*.o
+*.exe
+*.dll
+*.lib
+*.a
+*.so
+*.dylib
+
+# Generated
+*.moc
+moc_*
+qrc_*
+ui_*
+CMakeLists.txt.user
+cmake_install.cmake
+CMakeCache.txt
+CMakeFiles/
+
+# Temp / debug
+*.log
+*.db
+*.db-*
+tmp_*
+nul
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Resources (large binaries, distributed separately)
+resources/jre/
+resources/plantuml.jar
+resources/*.ico
+resources/icon_*.png
+resources/test.*
+
+# Installer
+*.exe
+!build/MindWeaver.exe
+
+# Third-party with .git
+third_party/spdlog/.git/
+
+# Design docs (internal)
+design/
+
+# Build scripts (internal)
+activate.ps1
+jlink_it.bat
+build_it.bat
